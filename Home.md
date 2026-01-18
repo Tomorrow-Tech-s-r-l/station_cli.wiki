@@ -8,7 +8,9 @@ Station CLI is a cross-platform tool for managing station boards and powerbanks 
 
 ## Contents
 - [Getting Started](Getting-Started)
+- [Protocols](Protocols)
 - [Commands](Commands)
 - [Troubleshooting and Debugging](Troubleshooting-and-Debugging)
+- [Tests](Tests)
 - [Development](Development)
 - [Release Process](Release-Process)
