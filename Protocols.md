@@ -18,5 +18,5 @@ How the Station CLI speaks to the hardware for both protocol families.
 - Transport: 115200 baud, 8N2. Frames are ASCII strings wrapped in `{...}`; the CLI appends `\r\n` on send.
 - Frame layout: `{<board>@<command>,<field1>,<field2>,...}`. For S0RU30 the CLI opens two ports and routes slots 1-18 to the first port, 19-30 to the second.
 - Query slots: `CQ` (returns `AC` report). Example request: `{0@CQ,0,0,0000}`. Example response body (inside `{}`): `0@AC,<deviceId>,<fw>,<slotCount>,<status1>,<status2>,<status3>,<slotEntries...>,<checksum?>`.
-- Slot entry format: `<slot>:<fill>:<serial|NULL>:<powerLevel>:<status>`. Status bits `ABC`: A=charging (1 charging), B=contact (0 in contact), C=lock (1 locked). The CLI converts these to `available`/`charging` flags in its JSON.
+- Slot entry format: `<slot>:<fill>:<serial|NULL>:<powerLevel>:<status>`. Status bits `ABC`: A=charging (1 charging), B=contact (0 in contact), C=lock (1 locked). The CLI converts these to `available`/`charging`/`isPowerbankPresent` flags in its JSON (`isPowerbankPresent` comes from the `fill` field; `available` combines contact + lock + serial presence).
 - Unlock: `{0@FB,0,<timestamp>,<slot>,0000}`. The timestamp is a monotonically increasing integer; unlock is fire-and-forget (no response expected).
