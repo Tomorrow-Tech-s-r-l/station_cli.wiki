@@ -9,12 +9,11 @@ All commands accept an optional model token (`S1TT30` default) before the comman
 
 ## User commands (S1TTXX)
 
-- `slots` — Get all slots. Enforces **one charging powerbank per board**: it keeps a unit that is already charging (`PB_STATUS_CHARGING`), otherwise charges the lowest-charge unit among plugged-in (`PB_STATUS_PLUGGED_IN`) packs. Units that finished charging (`PB_STATUS_IDLE`) and packs in `PB_STATUS_CUTOFF` are not auto-charged — recover those manually with `charge`. Turns LEDs on for slots where a powerbank is present and returns any board-level errors. Each slot's `powerBank` includes `status`, `packVoltageMv`, and a `lowVoltage` boolean (true when the pack reports CUTOFF or its voltage is below the cutoff threshold); `isCharging` reflects whether this run selected the slot to charge. Each slot also includes `isPowerbankPresent` (boolean from the lock sensor).
-- `unlock -i <index>` — Unlock a slot; turns off its LED after unlocking. Response includes board/slot mapping.
+- `slots` — Get all slots. Enforces **one charging powerbank per board**: it keeps a unit that is already charging (`PB_STATUS_CHARGING`), otherwise charges the lowest-charge unit among plugged-in (`PB_STATUS_PLUGGED_IN`) packs. Units that finished charging (`PB_STATUS_IDLE`) and packs in `PB_STATUS_CUTOFF` are not auto-charged — recover those manually with `charge`. Returns any board-level errors. Each slot's `powerBank` includes `status`, `packVoltageMv`, and a `lowVoltage` boolean (true when the pack reports CUTOFF or its voltage is below the cutoff threshold); `isCharging` reflects whether this run selected the slot to charge. Each slot also includes `isPowerbankPresent` (boolean from the lock sensor).
+- `unlock -i <index>` — Unlock a slot. Response includes board/slot mapping.
 - `charge -i <index> -e <true|false>` — Manually enable/disable charging for a slot. This is the only way charging is started — including for low-voltage/recovery packs.
 - `status -i <index>` — Detailed powerbank info for a slot. If the slot is empty, returns a `powerBank: null` payload instead of failing. The `powerBank` payload includes `status`, `packVoltageMv`, and `lowVoltage`. Includes `isPowerbankPresent` from the lock sensor.
 - `initialize-powerbank -i <index> --id <serial10> [--total-charge mAh] [--current-charge mAh] [--cutoff-charge mAh] [--cycles count]` — Writes powerbank metadata (serial must be exactly 10 chars) and battery gauge info. Defaults: total 13925, current 11625, cutoff 10625, cycles 0.
-- `led -i <index> -e <true|false>` — Toggle the LED for a slot.
 - `firmware -b <board>` — Read firmware version from a board (0-4 for S1TT30, 0 for S1TT6).
 - `convert [hex...]` — Decode a hex frame for S1TTXX: shows command name, description, CRC validity, and expected response format. Accepts spaced or unspaced hex.
 

@@ -7,7 +7,7 @@ How the Station CLI speaks to the hardware for both protocol families.
 - Frame layout: `<0xEA><boardAddress><command + payload><CRC16 little-endian>`. CRC is MODBUS over `boardAddress + payload`.
 - Response layout (after stripping SF/CRC): `<command><status>[payload]`. Status codes: `0x00` OK, `0x01` timeout, `0x02` invalid command, `0x03` invalid args, `0x04` internal error, `0x80` invalid response.
 - Slot addressing: boards are 0-based; slots on a board are 0-5. User-facing slot indexes (1-30) are mapped automatically (1-6→board 0, 7-12→1, 13-18→2, 19-24→3, 25-30→4).
-- Common opcodes: `0x01` status, `0x02` set charge, `0x03` reset, `0x04` set PDO, `0x05` slots, `0x06` unlock, `0x07` set LED, `0x08` set powerbank info, `0x09` set battery info, `0x50` firmware version.
+- Common opcodes: `0x01` status, `0x02` set charge, `0x03` reset, `0x04` set PDO, `0x05` slots, `0x06` unlock, `0x08` set powerbank info, `0x09` set battery info, `0x50` firmware version.
 - Example requests (board 0):
   - Slots scan: `ea 00 05 c1 b3`
   - Unlock slot 1 (slot 0 on board 0): `ea 00 06 00 72 60`
