@@ -9,11 +9,11 @@ All commands accept an optional model token (`S1TT30` default) before the comman
 
 ## User commands (S1TTXX)
 
-- `slots` — Get all slots. Enforces **one charging powerbank per board**: it keeps a unit that is already charging (`PB_STATUS_CHARGING`), otherwise charges the lowest-charge unit among plugged-in (`PB_STATUS_PLUGGED_IN`) packs. Units that finished charging (`PB_STATUS_IDLE`) and packs in `PB_STATUS_CUTOFF` are not auto-charged — recover those manually with `charge`. Returns any board-level errors. Each slot's `powerBank` includes `status`, `packVoltageMv`, and a `lowVoltage` boolean (true when the pack reports CUTOFF or its voltage is below the cutoff threshold); `isCharging` reflects whether this run selected the slot to charge. Each slot also includes `isPowerbankPresent` (boolean from the lock sensor).
+- `slots` — Get all slots. Enforces **one charging powerbank per board**: it keeps a unit that is already charging (`PB_STATUS_CHARGING`), otherwise charges the lowest-charge unit among plugged-in (`PB_STATUS_PLUGGED_IN`) packs. Units that finished charging (`PB_STATUS_IDLE`) and packs in `PB_STATUS_CUTOFF` are not auto-charged — recover those manually with `charge`. Returns any board-level errors. Each slot's `powerBank` includes `status`, `packVoltageMv`, and a `lowVoltage` boolean (true when the pack reports CUTOFF or its voltage is below the cutoff threshold); `isCharging` reflects whether this run selected the slot to charge. Each slot also includes `isPowerbankPresent` (boolean from the lock sensor). Carries a top-level `success` *(unreleased)*: true when every board answered and every docked pack's status was read. **`success: false` does not mean the snapshot is unusable** — `slots` is still populated; read it and consult `errors` for what is missing. A pack whose stored charge parameters are impossible (no usable window between cutoff and total — it would read 0% and never charge again) is rewritten with the factory nameplate and re-read, so it charges on that same run; the reading is now confirmed by a second status read first, so one garbled frame cannot cost a healthy pack its calibration.
 - `unlock -i <index>` — Eject the powerbank in a slot. Disables charging on that slot and waits ~300 ms (make-before-break) before firing the solenoid; other slots keep charging. Response includes board/slot mapping. See [`unlock` response](#unlock--i-slot) for the full payload.
 - `charge -i <index> -e <true|false>` — Manually enable/disable charging for a slot. This is the only way charging is started — including for low-voltage/recovery packs.
 - `status -i <index>` — Detailed powerbank info for a slot. If the slot is empty, returns a `powerBank: null` payload instead of failing. The `powerBank` payload includes `status`, `packVoltageMv`, and `lowVoltage`. Includes `isPowerbankPresent` from the lock sensor.
-- `initialize-powerbank -i <index> --id <serial10> [--total-charge mAh] [--current-charge mAh] [--cutoff-charge mAh] [--cycles count]` — Writes powerbank metadata (serial must be exactly 10 chars) and battery gauge info. Defaults: total 13925, current 11625, cutoff 10625, cycles 0.
+- `initialize-powerbank -i <index> --id <serial10> [--total-charge mAh] [--current-charge mAh] [--cutoff-charge mAh] [--cycles count]` — Writes powerbank metadata (serial must be exactly 10 chars) and battery gauge info. Defaults: total 14125, current 11675, cutoff 10625, cycles 0 (a 4S 3500 mAh pack at 30%). See [`initialize-powerbank` response](#initialize-powerbank--i-slot---id-serial10).
 - `firmware -b <board>` — Read firmware version from a board (0-4 for S1TT30, 0 for S1TT6).
 - `convert [hex...]` — Decode a hex frame for S1TTXX: shows command name, description, CRC validity, and expected response format. Accepts spaced or unspaced hex.
 
@@ -38,6 +38,47 @@ unlock still proceeds and a warning is printed to **stderr**.
 | `boardAddress` / `slotInBoard` | number | decoded position |
 | `chargeDisabledBeforeUnlock` | boolean | *(since 0.2.2)* charge confirmed off before eject |
 | `error` | object \| null | `{ code, message }` when `success` is false |
+
+### `initialize-powerbank -i <slot> --id <serial10>`
+
+Two firmware writes that commit separately: the battery nameplate
+(`CMD_SET_INFO_BATTERY`, 0x09) and the identity — serial, manufacturing
+timestamp, cycle count (`CMD_SET_INFO_PWB`, 0x08).
+
+Unreleased (no version bump yet — see `package.json`):
+
+- **Every parameter is checked before the first byte goes out.** A triple with
+  `cutoff >= total`, `current > total`, a usable window under 100 mAh (the
+  powerbank firmware's own `BATTERY_CAP_MIN_SPAN`), or a value outside 0-65535
+  is refused with nothing written. Previously the CLI sent it, and a pack whose
+  firmware predates the `CMD_SET_BINFO` check accepted it — creating exactly the
+  0%-forever fault that the `slots` repair exists to clean up.
+- **The nameplate is written first, the identity second.** A refusal the CLI
+  cannot predict (older station firmware, a flash failure, a dropped link) then
+  leaves the pack's serial untouched. Capacities are recoverable — `slots`
+  repairs them on the next poll — a silently renamed pack is not, because the
+  serial is what rentals are tracked by.
+- **`--total-charge 0` is an error, not a default.** It used to be swapped for
+  the default one layer down while the response echoed the `0` that was asked
+  for.
+
+**stdout (JSON):**
+
+| field | type | notes |
+|-------|------|-------|
+| `success` | boolean | both writes accepted |
+| `executionTimeMs` / `timestamp` | number / string | |
+| `slotIndex` / `boardAddress` / `slotInBoard` | number | decoded position |
+| `verified` | boolean | *(unreleased)* the pack was read back after the write |
+| `verificationError` | string \| null | *(unreleased)* why the read-back failed |
+| `powerbank` | object | **what the pack holds**, read back — not an echo of the request. Falls back to the requested values when `verified` is false |
+| `requested` | object \| null | *(unreleased)* what was asked for, for comparison |
+| `failedStage` | string \| null | *(unreleased)* `validation`, `battery-info` or `powerbank-info` |
+| `batteryInfoWritten` / `powerbankInfoWritten` | boolean \| null | *(unreleased)* which write landed; `null` = failed mid-flight, state unknown |
+| `error` | object \| null | `{ code, message }` when `success` is false |
+
+A small difference between `requested.currentCharge` and
+`powerbank.currentCharge` is the gauge settling, not a fault.
 
 ## Diagnostics & telemetry (S1TTXX)
 

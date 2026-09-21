@@ -22,7 +22,7 @@ npm test                  # run test suite
 
 ## Build and packaging
 - Standard build: `npm run build`
-- Executables (pkg): `npm run build:executable:macos|linux|windows` (clean + ci + build + pkg).
+- Executables (pkg): `npm run build:executable:macos|linux|windows` (clean + ci + **test** + pkg — the test script builds, so nothing ships untested).
 
 ## Working branch strategy
 - `development` and `main` both track the current production state. Keep them aligned by fast-forwarding `main` from `development` after validation, or cherry-picking fixes from `main` back to `development` immediately.
